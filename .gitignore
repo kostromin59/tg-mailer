@@ -1,0 +1,4 @@
+.tdlib*/
+.DS_Store
+.env
+*.log

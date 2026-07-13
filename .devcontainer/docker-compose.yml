@@ -1,0 +1,50 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tg-mailer-dev
+    volumes:
+      - ../:/workspaces/tg-mailer:cached
+      - tg-mailer-zshhistory:/commandhistory
+      # - /var/run/docker.sock:/var/run/docker-host.sock 
+      # Overrides default command so things don't shut down after the process ends.
+      # entrypoint: /usr/local/share/docker-init.sh
+    command: sleep infinity
+    networks:
+      - tg-mailer-network
+
+  database:
+    image: postgres:18-trixie
+    container_name: tg-mailer-db
+    environment:
+      POSTGRES_DB: tg-mailer
+      POSTGRES_USER: tg-mailer
+      POSTGRES_PASSWORD: tg-mailer
+    ports:
+      - 5432:5432
+    networks:
+      - tg-mailer-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-bookworm
+    container_name: tg-mailer-redis
+    ports:
+      - 6379:6379
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --appendfsync everysec
+    environment:
+      - REDIS_PASSWORD=tg-mailer
+    networks:
+      - tg-mailer-network
+
+volumes:
+  tg-mailer-zshhistory:
+  redis-data:
+
+
+networks:
+  tg-mailer-network:
+    driver: bridge

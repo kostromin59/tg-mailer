@@ -1,0 +1,66 @@
+services:
+  tg-mailer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tg-mailer
+    restart: unless-stopped
+    volumes:
+      - tdlib:/tg-mailer/.tdlib
+    networks:
+      - tg-mailer
+    depends_on:
+      - database
+      - redis
+    environment:
+      DEBUG: false
+      POSTGRES_HOST: "database"
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_DB: "0"
+      REDIS_CONN: "redis:6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      TG_BOT_TOKEN: ${TG_BOT_TOKEN}
+      AUTH_TG_BOT_TOKEN: ${AUTH_TG_BOT_TOKEN}
+      AUTH_CHAT_ID: ${AUTH_CHAT_ID}
+
+  database:
+    image: postgres:18-trixie
+    container_name: tg-mailer-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - 5432:5432
+    networks:
+      - tg-mailer
+    volumes:
+      - postgres-data:/var/lib/postgresql/18/docker
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-bookworm
+    container_name: tg-mailer-redis
+    ports:
+      - 6379:6379
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --appendfsync everysec
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - tg-mailer
+    restart: unless-stopped
+
+volumes:
+  tdlib:
+  postgres-data:
+  redis-data:
+
+
+networks:
+  tg-mailer:
+    driver: bridge
